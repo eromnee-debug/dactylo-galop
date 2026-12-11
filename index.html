@@ -4,22 +4,22 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dactylo Galop — Apprentissage de la dactylographie</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <main class="app-container">
     <!-- =========================================================
-         ZONE HAUTE (45vh) : Scène équestre animée (Lot 2)
+         ZONE HAUTE (45vh) : Scène équestre animée
          ========================================================= -->
     <section class="zone-top" aria-label="Scène équestre">
       <canvas id="gameCanvas"></canvas>
     </section>
 
     <!-- =========================================================
-         ZONE MÉDIANE (20vh) : Stats, niveau, phrase et conseil
+         ZONE MÉDIANE (20vh) : Stats, combo, phrase et conseil
          ========================================================= -->
     <section class="zone-middle" aria-label="Tableau de bord et zone de frappe">
-      <!-- Barre de statistiques + contrôles rapides -->
+      <!-- Barre de statistiques + boutons Son, Aide visuelle & Niveaux -->
       <header class="stats-bar">
         <div class="stat-item">
           <span class="stat-label">Niveau :</span>
@@ -28,6 +28,10 @@
         <div class="stat-item">
           <span class="stat-label">Score :</span>
           <span id="stat-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-item stat-combo" id="statComboBox">
+          <span class="stat-label">Combo :</span>
+          <span id="stat-combo" class="stat-value">0 (×1)</span>
         </div>
         <div class="stat-item">
           <span class="stat-label">Précision :</span>
@@ -41,18 +45,27 @@
         <div class="stats-actions">
           <button
             type="button"
+            id="toggleAudioBtn"
+            class="btn-pill btn-sound-on"
+            aria-pressed="true"
+            title="Activer ou couper les effets sonores"
+          >
+            🔊 Son
+          </button>
+          <button
+            type="button"
             id="toggleVisualAidBtn"
             class="btn-pill btn-aid-on"
             aria-pressed="true"
             title="Activer ou masquer l'aide visuelle (mode boîte)"
           >
-            👁️ Aide visuelle : Activée
+            👁️ Aide : Activée
           </button>
           <button
             type="button"
             id="openLevelsBtn"
             class="btn-pill btn-levels"
-            title="Ouvrir le sélecteur de niveaux et le Sas Mains sous la boîte"
+            title="Ouvrir l'accueil, les niveaux et le Sas Mains sous la boîte"
           >
             ☰ Niveaux
           </button>
@@ -62,7 +75,7 @@
       <!-- Bandeau d'information du niveau en cours -->
       <div class="level-meta">
         <span id="levelTitleDisplay" class="level-title-badge">Niveau 0 — Mains sous la boîte</span>
-        <span id="levelProgressDisplay" class="level-progress-badge">Étape 1/1</span>
+        <span id="levelProgressDisplay" class="level-progress-badge">Sas d'installation</span>
         <span id="levelGoalDisplay" class="level-goal-badge">Objectif : Posture prête</span>
       </div>
 
@@ -83,7 +96,7 @@
     <section class="zone-bottom" aria-label="Clavier virtuel AZERTY Belge et guide des mains">
       <!-- Grille du clavier AZERTY Belge (Belgian Period) -->
       <div class="keyboard" id="virtualKeyboard" role="presentation">
-        <!-- ==================== RANGÉE 1 ==================== -->
+        <!-- RANGÉE 1 -->
         <div class="key f-lp span-4" data-code="Backquote">
           <span class="k-shift">³</span>
           <span class="k-main">²</span>
@@ -146,7 +159,7 @@
           <span class="k-label">⌫ Backspace</span>
         </div>
 
-        <!-- ==================== RANGÉE 2 ==================== -->
+        <!-- RANGÉE 2 -->
         <div class="key key-special f-lp span-6" data-code="Tab">
           <span class="k-label">Tab ↹</span>
         </div>
@@ -195,7 +208,7 @@
           <span class="k-label">Entrée ↵</span>
         </div>
 
-        <!-- ==================== RANGÉE 3 ==================== -->
+        <!-- RANGÉE 3 -->
         <div class="key key-special f-lp span-7" data-code="CapsLock">
           <span class="k-label">Verr. Maj</span>
         </div>
@@ -242,7 +255,7 @@
           <span class="k-alt">&#96;</span>
         </div>
 
-        <!-- ==================== RANGÉE 4 ==================== -->
+        <!-- RANGÉE 4 -->
         <div class="key key-special f-lp span-5" data-code="ShiftLeft">
           <span class="k-label">⇧ Shift</span>
         </div>
@@ -290,7 +303,7 @@
           <span class="k-label">⇧ Shift</span>
         </div>
 
-        <!-- ==================== RANGÉE 5 ==================== -->
+        <!-- RANGÉE 5 -->
         <div class="key key-special f-lp span-6" data-code="ControlLeft">
           <span class="k-label">Ctrl</span>
         </div>
@@ -404,7 +417,10 @@
           <h1 id="welcomeTitle">🐎 Dactylo Galop</h1>
           <p class="modal-subtitle">Apprends la dactylographie à 10 doigts sur clavier AZERTY Belge</p>
         </div>
-        <button type="button" id="closeWelcomeBtn" class="btn-icon-close" title="Fermer et reprendre" aria-label="Fermer">✕</button>
+        <div class="welcome-header-right">
+          <span class="total-stars-pill" id="totalStarsBadge">⭐ 0 / 39 étoiles</span>
+          <button type="button" id="closeWelcomeBtn" class="btn-icon-close" title="Fermer et reprendre" aria-label="Fermer">✕</button>
+        </div>
       </div>
 
       <div class="welcome-actions">
@@ -428,6 +444,7 @@
   <div class="modal-overlay hidden" id="summaryOverlay" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
     <div class="modal-card modal-summary">
       <div class="summary-badge" id="summaryStatusBadge">Objectif atteint !</div>
+      <div class="summary-stars" id="summaryStars" aria-label="Étoiles obtenues">★★★</div>
       <h2 id="summaryTitle">Bravo ! Niveau terminé</h2>
       <p class="summary-subtitle" id="summarySubtitle"></p>
 
@@ -446,6 +463,8 @@
         </div>
       </div>
 
+      <p class="summary-best-line" id="sumBestLine"></p>
+
       <div class="summary-tip-box">
         <strong>💡 Rappel du conseil clé :</strong>
         <p id="sumTipText"></p>
@@ -453,14 +472,15 @@
 
       <div class="summary-actions">
         <button type="button" id="retryLevelBtn" class="btn-secondary">↻ Recommencer</button>
-        <button type="button" id="summaryLevelsBtn" class="btn-secondary">☰ Niveaux</button>
+        <button type="button" id="summaryLevelsBtn" class="btn-secondary">☰ Accueil / Niveaux</button>
         <button type="button" id="nextLevelBtn" class="btn-primary">Niveau suivant →</button>
       </div>
     </div>
   </div>
 
-  <script src="levels.js"></script>
-  <script src="canvas.js"></script>
-  <script src="game.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./levels.js"></script>
+  <script src="./canvas.js"></script>
+  <script src="./game.js"></script>
 </body>
 </html>
