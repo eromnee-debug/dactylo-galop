@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dactylo Galop — Apprentissage de la dactylographie</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app-container">
+    <!-- =========================================================
+         ZONE HAUTE (45vh) : Scène équestre animée (Lot 2)
+         ========================================================= -->
+    <section class="zone-top" aria-label="Scène équestre">
+      <canvas id="gameCanvas"></canvas>
+    </section>
+
+    <!-- =========================================================
+         ZONE MÉDIANE (20vh) : Stats, niveau, phrase et conseil
+         ========================================================= -->
+    <section class="zone-middle" aria-label="Tableau de bord et zone de frappe">
+      <!-- Barre de statistiques + contrôles rapides -->
+      <header class="stats-bar">
+        <div class="stat-item">
+          <span class="stat-label">Niveau :</span>
+          <span id="stat-level" class="stat-value">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Score :</span>
+          <span id="stat-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Précision :</span>
+          <span id="stat-accuracy" class="stat-value">100%</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Vitesse :</span>
+          <span id="stat-wpm" class="stat-value">0 MPM</span>
+        </div>
+
+        <div class="stats-actions">
+          <button
+            type="button"
+            id="toggleVisualAidBtn"
+            class="btn-pill btn-aid-on"
+            aria-pressed="true"
+            title="Activer ou masquer l'aide visuelle (mode boîte)"
+          >
+            👁️ Aide visuelle : Activée
+          </button>
+          <button
+            type="button"
+            id="openLevelsBtn"
+            class="btn-pill btn-levels"
+            title="Ouvrir le sélecteur de niveaux et le Sas Mains sous la boîte"
+          >
+            ☰ Niveaux
+          </button>
+        </div>
+      </header>
+
+      <!-- Bandeau d'information du niveau en cours -->
+      <div class="level-meta">
+        <span id="levelTitleDisplay" class="level-title-badge">Niveau 0 — Mains sous la boîte</span>
+        <span id="levelProgressDisplay" class="level-progress-badge">Étape 1/1</span>
+        <span id="levelGoalDisplay" class="level-goal-badge">Objectif : Posture prête</span>
+      </div>
+
+      <!-- Boîte de la phrase d'entraînement -->
+      <div class="typing-box" id="typingBox" role="region" aria-live="polite" aria-label="Phrase à recopier">
+        <!-- Les caractères sont injectés dynamiquement par game.js -->
+      </div>
+
+      <!-- Encart de conseil pédagogique dynamique -->
+      <p class="pedagogical-tip" id="pedagogicalTip">
+        💡 Place tes mains sous la boîte : tes index doivent sentir les petits ergots en relief sur les touches <strong>F</strong> et <strong>J</strong>.
+      </p>
+    </section>
+
+    <!-- =========================================================
+         ZONE BASSE (35vh) : Clavier AZERTY Belge + Visuel des 2 mains
+         ========================================================= -->
+    <section class="zone-bottom" aria-label="Clavier virtuel AZERTY Belge et guide des mains">
+      <!-- Grille du clavier AZERTY Belge (Belgian Period) -->
+      <div class="keyboard" id="virtualKeyboard" role="presentation">
+        <!-- ==================== RANGÉE 1 ==================== -->
+        <div class="key f-lp span-4" data-code="Backquote">
+          <span class="k-shift">³</span>
+          <span class="k-main">²</span>
+        </div>
+        <div class="key f-lp span-4" data-code="Digit1">
+          <span class="k-shift">1</span>
+          <span class="k-main">&amp;</span>
+          <span class="k-alt">|</span>
+        </div>
+        <div class="key f-lr span-4" data-code="Digit2">
+          <span class="k-shift">2</span>
+          <span class="k-main">é</span>
+          <span class="k-alt">@</span>
+        </div>
+        <div class="key f-lm span-4" data-code="Digit3">
+          <span class="k-shift">3</span>
+          <span class="k-main">"</span>
+          <span class="k-alt">#</span>
+        </div>
+        <div class="key f-li span-4" data-code="Digit4">
+          <span class="k-shift">4</span>
+          <span class="k-main">'</span>
+        </div>
+        <div class="key f-li span-4" data-code="Digit5">
+          <span class="k-shift">5</span>
+          <span class="k-main">(</span>
+        </div>
+        <div class="key f-ri span-4" data-code="Digit6">
+          <span class="k-shift">6</span>
+          <span class="k-main">§</span>
+          <span class="k-alt">^</span>
+        </div>
+        <div class="key f-ri span-4" data-code="Digit7">
+          <span class="k-shift">7</span>
+          <span class="k-main">è</span>
+        </div>
+        <div class="key f-rm span-4" data-code="Digit8">
+          <span class="k-shift">8</span>
+          <span class="k-main">!</span>
+        </div>
+        <div class="key f-rr span-4" data-code="Digit9">
+          <span class="k-shift">9</span>
+          <span class="k-main">ç</span>
+          <span class="k-alt">{</span>
+        </div>
+        <div class="key f-rp span-4" data-code="Digit0">
+          <span class="k-shift">0</span>
+          <span class="k-main">à</span>
+          <span class="k-alt">}</span>
+        </div>
+        <div class="key f-rp span-4" data-code="Minus">
+          <span class="k-shift">°</span>
+          <span class="k-main">)</span>
+        </div>
+        <div class="key f-rp span-4" data-code="Equal">
+          <span class="k-shift">_</span>
+          <span class="k-main">-</span>
+        </div>
+        <div class="key key-special f-rp span-8" data-code="Backspace">
+          <span class="k-label">⌫ Backspace</span>
+        </div>
+
+        <!-- ==================== RANGÉE 2 ==================== -->
+        <div class="key key-special f-lp span-6" data-code="Tab">
+          <span class="k-label">Tab ↹</span>
+        </div>
+        <div class="key f-lp span-4" data-code="KeyQ">
+          <span class="k-letter">A</span>
+        </div>
+        <div class="key f-lr span-4" data-code="KeyW">
+          <span class="k-letter">Z</span>
+        </div>
+        <div class="key f-lm span-4" data-code="KeyE">
+          <span class="k-letter">E</span>
+          <span class="k-alt">€</span>
+        </div>
+        <div class="key f-li span-4" data-code="KeyR">
+          <span class="k-letter">R</span>
+        </div>
+        <div class="key f-li span-4" data-code="KeyT">
+          <span class="k-letter">T</span>
+        </div>
+        <div class="key f-ri span-4" data-code="KeyY">
+          <span class="k-letter">Y</span>
+        </div>
+        <div class="key f-ri span-4" data-code="KeyU">
+          <span class="k-letter">U</span>
+        </div>
+        <div class="key f-rm span-4" data-code="KeyI">
+          <span class="k-letter">I</span>
+        </div>
+        <div class="key f-rr span-4" data-code="KeyO">
+          <span class="k-letter">O</span>
+        </div>
+        <div class="key f-rp span-4" data-code="KeyP">
+          <span class="k-letter">P</span>
+        </div>
+        <div class="key f-rp span-4" data-code="BracketLeft">
+          <span class="k-shift">¨</span>
+          <span class="k-main">^</span>
+          <span class="k-alt">[</span>
+        </div>
+        <div class="key f-rp span-5" data-code="BracketRight">
+          <span class="k-shift">*</span>
+          <span class="k-main">$</span>
+          <span class="k-alt">]</span>
+        </div>
+        <div class="key key-special key-enter f-rp" data-code="Enter">
+          <span class="k-label">Entrée ↵</span>
+        </div>
+
+        <!-- ==================== RANGÉE 3 ==================== -->
+        <div class="key key-special f-lp span-7" data-code="CapsLock">
+          <span class="k-label">Verr. Maj</span>
+        </div>
+        <div class="key f-lp span-4" data-code="KeyA">
+          <span class="k-letter">Q</span>
+        </div>
+        <div class="key f-lr span-4" data-code="KeyS">
+          <span class="k-letter">S</span>
+        </div>
+        <div class="key f-lm span-4" data-code="KeyD">
+          <span class="k-letter">D</span>
+        </div>
+        <div class="key key-home f-li span-4" data-code="KeyF">
+          <span class="k-letter">F</span>
+          <span class="homing-bar" aria-hidden="true"></span>
+        </div>
+        <div class="key f-li span-4" data-code="KeyG">
+          <span class="k-letter">G</span>
+        </div>
+        <div class="key f-ri span-4" data-code="KeyH">
+          <span class="k-letter">H</span>
+        </div>
+        <div class="key key-home f-ri span-4" data-code="KeyJ">
+          <span class="k-letter">J</span>
+          <span class="homing-bar" aria-hidden="true"></span>
+        </div>
+        <div class="key f-rm span-4" data-code="KeyK">
+          <span class="k-letter">K</span>
+        </div>
+        <div class="key f-rr span-4" data-code="KeyL">
+          <span class="k-letter">L</span>
+        </div>
+        <div class="key f-rp span-4" data-code="Semicolon">
+          <span class="k-letter">M</span>
+        </div>
+        <div class="key f-rp span-4" data-code="Quote">
+          <span class="k-shift">%</span>
+          <span class="k-main">ù</span>
+          <span class="k-alt">´</span>
+        </div>
+        <div class="key f-rp span-4" data-code="Backslash">
+          <span class="k-shift">£</span>
+          <span class="k-main">µ</span>
+          <span class="k-alt">&#96;</span>
+        </div>
+
+        <!-- ==================== RANGÉE 4 ==================== -->
+        <div class="key key-special f-lp span-5" data-code="ShiftLeft">
+          <span class="k-label">⇧ Shift</span>
+        </div>
+        <div class="key f-lp span-4" data-code="IntlBackslash">
+          <span class="k-shift">&gt;</span>
+          <span class="k-main">&lt;</span>
+          <span class="k-alt">\</span>
+        </div>
+        <div class="key f-lp span-4" data-code="KeyZ">
+          <span class="k-letter">W</span>
+        </div>
+        <div class="key f-lr span-4" data-code="KeyX">
+          <span class="k-letter">X</span>
+        </div>
+        <div class="key f-lm span-4" data-code="KeyC">
+          <span class="k-letter">C</span>
+        </div>
+        <div class="key f-li span-4" data-code="KeyV">
+          <span class="k-letter">V</span>
+        </div>
+        <div class="key f-li span-4" data-code="KeyB">
+          <span class="k-letter">B</span>
+        </div>
+        <div class="key f-ri span-4" data-code="KeyN">
+          <span class="k-letter">N</span>
+        </div>
+        <div class="key f-ri span-4" data-code="KeyM">
+          <span class="k-shift">?</span>
+          <span class="k-main">,</span>
+        </div>
+        <div class="key f-rm span-4" data-code="Comma">
+          <span class="k-shift">.</span>
+          <span class="k-main">;</span>
+        </div>
+        <div class="key f-rr span-4" data-code="Period">
+          <span class="k-shift">/</span>
+          <span class="k-main">:</span>
+        </div>
+        <div class="key f-rp span-4" data-code="Slash">
+          <span class="k-shift">+</span>
+          <span class="k-main">=</span>
+          <span class="k-alt">~</span>
+        </div>
+        <div class="key key-special f-rp span-11" data-code="ShiftRight">
+          <span class="k-label">⇧ Shift</span>
+        </div>
+
+        <!-- ==================== RANGÉE 5 ==================== -->
+        <div class="key key-special f-lp span-6" data-code="ControlLeft">
+          <span class="k-label">Ctrl</span>
+        </div>
+        <div class="key key-special f-lp span-5" data-code="MetaLeft">
+          <span class="k-label">Win</span>
+        </div>
+        <div class="key key-special f-th span-6" data-code="AltLeft">
+          <span class="k-label">Alt</span>
+        </div>
+        <div class="key key-special key-space f-th span-30" data-code="Space">
+          <span class="k-label">Espace</span>
+        </div>
+        <div class="key key-special f-th span-6" data-code="AltRight">
+          <span class="k-label">AltGr</span>
+        </div>
+        <div class="key key-special f-rp span-7" data-code="ControlRight">
+          <span class="k-label">Ctrl</span>
+        </div>
+      </div>
+
+      <!-- Panneau SVG des deux mains + légende complète sans abréviation -->
+      <aside class="hands-panel" id="handsPanel" aria-label="Guide des doigts pour chaque main">
+        <svg class="hands-svg" viewBox="0 0 380 168" role="img" aria-label="Schéma des doigts de la main gauche et de la main droite">
+          <text class="hand-title" x="78" y="13">MAIN GAUCHE</text>
+          <text class="hand-title" x="302" y="13">MAIN DROITE</text>
+
+          <!-- MAIN GAUCHE -->
+          <g class="hand-group" aria-label="Main gauche">
+            <g class="hand-finger" data-finger="lp">
+              <rect class="finger-shape f-lp" x="20" y="56" width="18" height="52" rx="9" />
+              <rect class="finger-nail" x="24" y="60" width="10" height="8" rx="4" />
+            </g>
+            <g class="hand-finger" data-finger="lr">
+              <rect class="finger-shape f-lr" x="42" y="34" width="19" height="70" rx="9.5" />
+              <rect class="finger-nail" x="46.5" y="38" width="10" height="9" rx="4" />
+            </g>
+            <g class="hand-finger" data-finger="lm">
+              <rect class="finger-shape f-lm" x="65" y="23" width="20" height="80" rx="10" />
+              <rect class="finger-nail" x="69.5" y="27" width="11" height="9" rx="4.5" />
+            </g>
+            <g class="hand-finger" data-finger="li">
+              <rect class="finger-shape f-li" x="89" y="36" width="20" height="69" rx="10" />
+              <rect class="finger-nail" x="93.5" y="40" width="11" height="9" rx="4.5" />
+            </g>
+            <g class="hand-finger" data-finger="th">
+              <g transform="rotate(36 116 128)">
+                <rect class="finger-shape f-th" x="108" y="84" width="20" height="52" rx="10" />
+                <rect class="finger-nail" x="112.5" y="88" width="11" height="8" rx="4" />
+              </g>
+            </g>
+            <path class="hand-palm" d="M 21 104 C 20 132, 26 156, 44 160 L 94 160 C 108 158, 114 142, 116 126 C 116 108, 112 96, 104 96 L 28 98 C 22 98, 21 100, 21 104 Z" />
+          </g>
+
+          <!-- MAIN DROITE -->
+          <g class="hand-group" aria-label="Main droite">
+            <g class="hand-finger" data-finger="th">
+              <g transform="rotate(-36 264 128)">
+                <rect class="finger-shape f-th" x="252" y="84" width="20" height="52" rx="10" />
+                <rect class="finger-nail" x="256.5" y="88" width="11" height="8" rx="4" />
+              </g>
+            </g>
+            <g class="hand-finger" data-finger="ri">
+              <rect class="finger-shape f-ri" x="271" y="36" width="20" height="69" rx="10" />
+              <rect class="finger-nail" x="275.5" y="40" width="11" height="9" rx="4.5" />
+            </g>
+            <g class="hand-finger" data-finger="rm">
+              <rect class="finger-shape f-rm" x="295" y="23" width="20" height="80" rx="10" />
+              <rect class="finger-nail" x="299.5" y="27" width="11" height="9" rx="4.5" />
+            </g>
+            <g class="hand-finger" data-finger="rr">
+              <rect class="finger-shape f-rr" x="319" y="34" width="19" height="70" rx="9.5" />
+              <rect class="finger-nail" x="323.5" y="38" width="10" height="9" rx="4" />
+            </g>
+            <g class="hand-finger" data-finger="rp">
+              <rect class="finger-shape f-rp" x="342" y="56" width="18" height="52" rx="9" />
+              <rect class="finger-nail" x="346" y="60" width="10" height="8" rx="4" />
+            </g>
+            <path class="hand-palm" d="M 359 104 C 360 132, 354 156, 336 160 L 286 160 C 272 158, 266 142, 264 126 C 264 108, 268 96, 276 96 L 352 98 C 358 98, 359 100, 359 104 Z" />
+          </g>
+        </svg>
+
+        <div class="hands-legend" aria-label="Correspondance des couleurs par doigt">
+          <div class="legend-col">
+            <span class="legend-col-title">Main gauche</span>
+            <div class="hands-legend-item" data-finger="lp"><i class="swatch f-lp"></i><span>Auriculaire</span></div>
+            <div class="hands-legend-item" data-finger="lr"><i class="swatch f-lr"></i><span>Annulaire</span></div>
+            <div class="hands-legend-item" data-finger="lm"><i class="swatch f-lm"></i><span>Majeur</span></div>
+            <div class="hands-legend-item" data-finger="li"><i class="swatch f-li"></i><span>Index</span></div>
+            <div class="hands-legend-item" data-finger="th"><i class="swatch f-th"></i><span>Pouce</span></div>
+          </div>
+          <div class="legend-col">
+            <span class="legend-col-title">Main droite</span>
+            <div class="hands-legend-item" data-finger="th"><i class="swatch f-th"></i><span>Pouce</span></div>
+            <div class="hands-legend-item" data-finger="ri"><i class="swatch f-ri"></i><span>Index</span></div>
+            <div class="hands-legend-item" data-finger="rm"><i class="swatch f-rm"></i><span>Majeur</span></div>
+            <div class="hands-legend-item" data-finger="rr"><i class="swatch f-rr"></i><span>Annulaire</span></div>
+            <div class="hands-legend-item" data-finger="rp"><i class="swatch f-rp"></i><span>Auriculaire</span></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       ÉCRAN D'ACCUEIL & SÉLECTEUR DE NIVEAUX
+       ========================================================= -->
+  <div class="modal-overlay" id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <div class="modal-card modal-welcome">
+      <div class="modal-header">
+        <div>
+          <h1 id="welcomeTitle">🐎 Dactylo Galop</h1>
+          <p class="modal-subtitle">Apprends la dactylographie à 10 doigts sur clavier AZERTY Belge</p>
+        </div>
+        <button type="button" id="closeWelcomeBtn" class="btn-icon-close" title="Fermer et reprendre" aria-label="Fermer">✕</button>
+      </div>
+
+      <div class="welcome-actions">
+        <button type="button" id="startRecommendedBtn" class="btn-primary">
+          ▶ Démarrer le niveau conseillé
+        </button>
+        <button type="button" id="launchSasBtn" class="btn-secondary">
+          🤲 Relancer le Sas « Mains sous la boîte » (Niveau 0)
+        </button>
+      </div>
+
+      <div class="levels-grid" id="levelsGrid" aria-label="Liste des niveaux">
+        <!-- Cartes de niveaux générées par game.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       RÉCAPITULATIF DE FIN DE NIVEAU
+       ========================================================= -->
+  <div class="modal-overlay hidden" id="summaryOverlay" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <div class="modal-card modal-summary">
+      <div class="summary-badge" id="summaryStatusBadge">Objectif atteint !</div>
+      <h2 id="summaryTitle">Bravo ! Niveau terminé</h2>
+      <p class="summary-subtitle" id="summarySubtitle"></p>
+
+      <div class="summary-metrics">
+        <div class="metric-box">
+          <span class="metric-label">Score</span>
+          <strong class="metric-value" id="sumScore">0</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Précision</span>
+          <strong class="metric-value" id="sumAccuracy">100%</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Vitesse</span>
+          <strong class="metric-value" id="sumWpm">0 MPM</strong>
+        </div>
+      </div>
+
+      <div class="summary-tip-box">
+        <strong>💡 Rappel du conseil clé :</strong>
+        <p id="sumTipText"></p>
+      </div>
+
+      <div class="summary-actions">
+        <button type="button" id="retryLevelBtn" class="btn-secondary">↻ Recommencer</button>
+        <button type="button" id="summaryLevelsBtn" class="btn-secondary">☰ Niveaux</button>
+        <button type="button" id="nextLevelBtn" class="btn-primary">Niveau suivant →</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="levels.js"></script>
+  <script src="canvas.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

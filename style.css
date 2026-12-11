@@ -1,0 +1,951 @@
+/* =========================================================
+   RÉINITIALISATION & MISE EN PAGE GLOBALE (100vh sans scroll)
+   ========================================================= */
+:root {
+  --bg-app: #f4f7fb;
+  --text-main: #1e293b;
+  --text-muted: #475569;
+
+  /* Couleurs pastel par doigt */
+  --finger-lp: #f48fb1; /* Auriculaire gauche */
+  --finger-lr: #ffb74d; /* Annulaire gauche */
+  --finger-lm: #ffe082; /* Majeur gauche */
+  --finger-li: #a5d6a7; /* Index gauche */
+  --finger-th: #b39ddb; /* Pouces */
+  --finger-ri: #81d4fa; /* Index droit */
+  --finger-rm: #80cbc4; /* Majeur droit */
+  --finger-rr: #ce93d8; /* Annulaire droit */
+  --finger-rp: #ef9a9a; /* Auriculaire droit */
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  user-select: none;
+}
+
+.app-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+}
+
+/* =========================================================
+   ZONE HAUTE (45vh) : Canvas Scène Équestre
+   ========================================================= */
+.zone-top {
+  height: 45vh;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  border-bottom: 2px solid #cbd5e1;
+  background-color: #bfe6ff;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* =========================================================
+   ZONE MÉDIANE (20vh) : Stats, niveau, frappe et conseil
+   ========================================================= */
+.zone-middle {
+  height: 20vh;
+  width: 100%;
+  padding: 0.45vh 1.8vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  background: #ffffff;
+  border-bottom: 2px solid #cbd5e1;
+}
+
+/* Barre de statistiques + boutons d'options */
+.stats-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: clamp(8px, 1.5vw, 24px);
+  width: 100%;
+  max-width: 1120px;
+  font-size: clamp(11px, 1.55vh, 15px);
+  font-weight: 600;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #f1f5f9;
+  padding: 0.25vh 10px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.stat-label {
+  color: var(--text-muted);
+}
+
+.stat-value {
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.btn-pill {
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 0.28vh 11px;
+  font-size: clamp(10px, 1.4vh, 13px);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, transform 0.08s ease;
+}
+
+.btn-pill:active {
+  transform: translateY(1px);
+}
+
+.btn-aid-on {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #a7f3d0;
+}
+
+.btn-aid-off {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.btn-levels {
+  background: #eef2ff;
+  color: #3730a3;
+  border-color: #c7d2fe;
+}
+
+.btn-levels:hover {
+  background: #e0e7ff;
+}
+
+/* Bandeau titre/objectif du niveau */
+.level-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.4vw, 18px);
+  width: 100%;
+  max-width: 1120px;
+  font-size: clamp(10px, 1.35vh, 13px);
+  color: #475569;
+}
+
+.level-title-badge {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.level-progress-badge {
+  background: #e2e8f0;
+  color: #1e293b;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
+.level-goal-badge {
+  color: #0369a1;
+  font-weight: 600;
+}
+
+/* Boîte de la phrase d'entraînement */
+.typing-box {
+  width: 100%;
+  max-width: 1120px;
+  padding: 0.55vh 16px;
+  background: #f8fafc;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06);
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: clamp(15px, 2.4vh, 24px);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-align: center;
+  white-space: pre;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.typing-box.setup-prompt {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: clamp(13px, 1.95vh, 19px);
+  letter-spacing: 0;
+  white-space: normal;
+  gap: 8px;
+}
+
+.setup-space-pill {
+  display: inline-block;
+  padding: 1px 10px;
+  border-radius: 6px;
+  background: #fef08a;
+  border: 2px solid #eab308;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.typing-char {
+  display: inline-block;
+  padding: 0.08vh 1px;
+  border-radius: 4px;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.typing-char.char-space {
+  min-width: 0.65em;
+}
+
+.typing-char.char-done {
+  color: #16a34a;
+}
+
+.typing-char.char-wrong-passed {
+  color: #dc2626;
+  text-decoration: line-through;
+}
+
+.typing-char.char-current {
+  background-color: #fef08a;
+  color: #0f172a;
+  border-bottom: 3px solid #eab308;
+  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.35);
+}
+
+.typing-char.char-error {
+  animation: errorFlash 0.32s ease;
+}
+
+@keyframes errorFlash {
+  0% {
+    background-color: #ef4444;
+    color: #ffffff;
+    border-bottom-color: #b91c1c;
+    transform: translateY(-1px);
+  }
+  100% {
+    background-color: #fef08a;
+    color: #0f172a;
+    border-bottom-color: #eab308;
+    transform: translateY(0);
+  }
+}
+
+/* Conseil pédagogique */
+.pedagogical-tip {
+  width: 100%;
+  max-width: 1120px;
+  font-size: clamp(10.5px, 1.45vh, 14px);
+  color: #1e3a8a;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  padding: 0.28vh 14px;
+  text-align: center;
+  line-height: 1.25;
+}
+
+/* =========================================================
+   ZONE BASSE (35vh) : Clavier Virtuel + Visuel des 2 mains
+   ========================================================= */
+.zone-bottom {
+  height: 35vh;
+  width: 100%;
+  padding: 0.8vh 1.2vw;
+  background: #e2e8f0;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: center;
+  gap: 1vw;
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 9px;
+  border-radius: 3px;
+  border: 1px solid rgba(15, 23, 42, 0.25);
+  flex-shrink: 0;
+}
+
+.swatch.f-lp { background-color: var(--finger-lp); }
+.swatch.f-lr { background-color: var(--finger-lr); }
+.swatch.f-lm { background-color: var(--finger-lm); }
+.swatch.f-li { background-color: var(--finger-li); }
+.swatch.f-th { background-color: var(--finger-th); }
+.swatch.f-ri { background-color: var(--finger-ri); }
+.swatch.f-rm { background-color: var(--finger-rm); }
+.swatch.f-rr { background-color: var(--finger-rr); }
+.swatch.f-rp { background-color: var(--finger-rp); }
+
+.keyboard {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  max-width: 980px;
+  display: grid;
+  grid-template-columns: repeat(60, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: 0.45vh 0.35vw;
+  background: #cbd5e1;
+  padding: 0.65vh 0.5vw;
+  border-radius: 10px;
+  box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.12);
+}
+
+.span-4  { grid-column: span 4; }
+.span-5  { grid-column: span 5; }
+.span-6  { grid-column: span 6; }
+.span-7  { grid-column: span 7; }
+.span-8  { grid-column: span 8; }
+.span-11 { grid-column: span 11; }
+.span-30 { grid-column: span 30; }
+
+.key-enter {
+  grid-column: 56 / 61;
+  grid-row: 2 / 4;
+}
+
+.key {
+  position: relative;
+  background-color: #ffffff;
+  color: #1e293b;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  border-bottom-width: 4px;
+  box-shadow: 0 2px 2px rgba(15, 23, 42, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  transition: transform 0.06s ease, background-color 0.06s ease, color 0.06s ease;
+  overflow: hidden;
+}
+
+.key.f-lp { border-bottom-color: var(--finger-lp); }
+.key.f-lr { border-bottom-color: var(--finger-lr); }
+.key.f-lm { border-bottom-color: var(--finger-lm); }
+.key.f-li { border-bottom-color: var(--finger-li); }
+.key.f-th { border-bottom-color: var(--finger-th); }
+.key.f-ri { border-bottom-color: var(--finger-ri); }
+.key.f-rm { border-bottom-color: var(--finger-rm); }
+.key.f-rr { border-bottom-color: var(--finger-rr); }
+.key.f-rp { border-bottom-color: var(--finger-rp); }
+
+.k-letter { font-size: clamp(11px, 1.85vh, 17px); font-weight: 700; }
+.k-label  { font-size: clamp(9px, 1.35vh, 13px); font-weight: 600; color: #334155; }
+.k-shift  { position: absolute; top: 2px; left: 5px; font-size: clamp(8px, 1.05vh, 11px); color: #64748b; }
+.k-main   { position: absolute; bottom: 2px; left: 5px; font-size: clamp(10px, 1.4vh, 14px); color: #0f172a; }
+.k-alt    { position: absolute; bottom: 2px; right: 5px; font-size: clamp(8px, 1.05vh, 11px); color: #0284c7; }
+
+.homing-bar {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 36%;
+  max-width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, #64748b, #334155);
+  box-shadow: 0 1px 1px rgba(255, 255, 255, 0.8);
+}
+
+/* Repère visuel des 8 touches de repos pendant le Sas (Niveau 0) */
+.key.home-row-guide {
+  background-color: #eff6ff;
+  box-shadow: inset 0 0 0 2px #60a5fa;
+}
+
+/* =========================================================
+   PANNEAU DES DEUX MAINS (SVG + LÉGENDE COMPLÈTE)
+   ========================================================= */
+.hands-panel {
+  width: clamp(235px, 25vw, 350px);
+  height: 100%;
+  min-height: 0;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 0.55vh 0.7vw;
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4vh;
+}
+
+.hands-svg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: block;
+}
+
+.hand-title {
+  font-size: 10px;
+  font-weight: 700;
+  fill: #475569;
+  text-anchor: middle;
+  letter-spacing: 0.06em;
+}
+
+.hand-palm {
+  fill: #f1f5f9;
+  stroke: #64748b;
+  stroke-width: 1.8;
+}
+
+.finger-shape {
+  stroke: #475569;
+  stroke-width: 1.7;
+  transition: transform 0.16s ease, filter 0.16s ease, stroke 0.16s ease;
+}
+
+.finger-shape.f-lp { fill: var(--finger-lp); }
+.finger-shape.f-lr { fill: var(--finger-lr); }
+.finger-shape.f-lm { fill: var(--finger-lm); }
+.finger-shape.f-li { fill: var(--finger-li); }
+.finger-shape.f-th { fill: var(--finger-th); }
+.finger-shape.f-ri { fill: var(--finger-ri); }
+.finger-shape.f-rm { fill: var(--finger-rm); }
+.finger-shape.f-rr { fill: var(--finger-rr); }
+.finger-shape.f-rp { fill: var(--finger-rp); }
+
+.finger-nail {
+  fill: rgba(255, 255, 255, 0.55);
+  stroke: rgba(15, 23, 42, 0.18);
+  stroke-width: 0.8;
+  pointer-events: none;
+}
+
+.hand-finger {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.hand-finger.finger-active {
+  animation: fingerGlow 1.15s infinite ease-in-out;
+}
+
+.hand-finger.finger-active .finger-shape {
+  stroke: #0f172a;
+  stroke-width: 2.6;
+}
+
+@keyframes fingerGlow {
+  0%, 100% {
+    transform: scale(1.06);
+    filter: drop-shadow(0 0 3px rgba(234, 179, 8, 0.7));
+  }
+  50% {
+    transform: scale(1.13);
+    filter: drop-shadow(0 0 8px rgba(234, 179, 8, 0.95));
+  }
+}
+
+.hands-legend {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5vw;
+  padding-top: 0.3vh;
+  border-top: 1px solid #e2e8f0;
+}
+
+.legend-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.legend-col-title {
+  font-size: clamp(9px, 1.2vh, 11px);
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 1px;
+}
+
+.hands-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: clamp(9px, 1.28vh, 12px);
+  font-weight: 600;
+  color: #334155;
+  line-height: 1.2;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.hands-legend-item.finger-active {
+  background-color: #fef08a;
+  color: #0f172a;
+  font-weight: 700;
+  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.65);
+}
+
+/* =========================================================
+   MODE BOÎTE : MASQUAGE PROPRE DE L'AIDE VISUELLE
+   ========================================================= */
+body.visual-aid-hidden .key.next-key {
+  animation: none !important;
+  background-color: #ffffff;
+  box-shadow: 0 2px 2px rgba(15, 23, 42, 0.12);
+}
+
+body.visual-aid-hidden .key.home-row-guide {
+  background-color: #ffffff;
+  box-shadow: 0 2px 2px rgba(15, 23, 42, 0.12);
+}
+
+body.visual-aid-hidden .hand-finger.finger-active {
+  animation: none !important;
+  transform: none;
+  filter: none;
+}
+
+body.visual-aid-hidden .hand-finger.finger-active .finger-shape {
+  stroke: #475569;
+  stroke-width: 1.7;
+}
+
+body.visual-aid-hidden .hands-legend-item.finger-active {
+  background-color: transparent;
+  color: #334155;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+/* =========================================================
+   ÉTATS INTERACTIFS TEMPS RÉEL (Frappe & Guidage)
+   ========================================================= */
+.key.pressed {
+  background-color: #1e293b !important;
+  color: #ffffff !important;
+  transform: translateY(2px);
+  box-shadow: 0 0 0 rgba(15, 23, 42, 0.2);
+}
+
+.key.pressed .k-label,
+.key.pressed .k-shift,
+.key.pressed .k-main,
+.key.pressed .k-alt {
+  color: #f8fafc !important;
+}
+
+.key.pressed .homing-bar {
+  background: #e2e8f0;
+}
+
+.key.next-key {
+  background-color: #fef9c3;
+  animation: keyPulse 1.15s infinite ease-in-out;
+}
+
+@keyframes keyPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.55), 0 2px 2px rgba(15, 23, 42, 0.12);
+    background-color: #fef9c3;
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.25), 0 2px 6px rgba(234, 179, 8, 0.45);
+    background-color: #fef08a;
+  }
+}
+
+/* =========================================================
+   MODALES : ACCUEIL / SÉLECTEUR DE NIVEAUX & RÉCAPITULATIF
+   ========================================================= */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2vh 2vw;
+}
+
+.modal-overlay.hidden {
+  display: none;
+}
+
+.modal-card {
+  background: #ffffff;
+  border-radius: 16px;
+  border: 2px solid #cbd5e1;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+  max-height: 94vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-welcome {
+  width: min(1040px, 95vw);
+  padding: 2.2vh 2vw;
+  gap: 1.5vh;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.modal-header h1 {
+  font-size: clamp(20px, 2.8vh, 28px);
+  color: #0f172a;
+}
+
+.modal-subtitle {
+  font-size: clamp(12px, 1.55vh, 15px);
+  color: #475569;
+  margin-top: 2px;
+}
+
+.btn-icon-close {
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #334155;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-icon-close:hover {
+  background: #e2e8f0;
+}
+
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-primary,
+.btn-secondary {
+  border: none;
+  border-radius: 10px;
+  padding: 1.1vh 18px;
+  font-size: clamp(13px, 1.65vh, 16px);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.15s ease;
+}
+
+.btn-primary {
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.3);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+.btn-secondary {
+  background: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+}
+
+.btn-secondary:hover {
+  background: #e2e8f0;
+}
+
+.btn-primary:active,
+.btn-secondary:active {
+  transform: translateY(1px);
+}
+
+/* Grille de sélection des niveaux */
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.level-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+}
+
+.level-card:hover {
+  border-color: #3b82f6;
+  background: #eff6ff;
+  transform: translateY(-1px);
+}
+
+.level-card.is-recommended {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+}
+
+.level-card.is-completed {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+.level-card-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.level-num {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+.level-card.is-completed .level-num {
+  background: #bbf7d0;
+  color: #166534;
+}
+
+.level-card.is-recommended .level-num {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.level-cat {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.level-card-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.level-card-preview {
+  font-size: 11.5px;
+  color: #475569;
+  line-height: 1.3;
+}
+
+/* Récapitulatif de fin de niveau */
+.modal-summary {
+  width: min(560px, 92vw);
+  padding: 2.5vh 2.2vw;
+  align-items: center;
+  text-align: center;
+  gap: 1.4vh;
+}
+
+.summary-badge {
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  background: #dcfce7;
+  color: #166534;
+}
+
+.summary-badge.goal-missed {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.modal-summary h2 {
+  font-size: clamp(19px, 2.5vh, 25px);
+  color: #0f172a;
+}
+
+.summary-subtitle {
+  font-size: 13.5px;
+  color: #475569;
+}
+
+.summary-metrics {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.metric-box {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.metric-label {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.metric-value {
+  font-size: clamp(16px, 2.3vh, 22px);
+  color: #0f172a;
+}
+
+.summary-tip-box {
+  width: 100%;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 13px;
+  color: #1e3a8a;
+  line-height: 1.4;
+}
+
+.summary-tip-box p {
+  margin-top: 4px;
+}
+
+.summary-actions {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* =========================================================
+   RESPONSIVE ÉCRANS ÉTROITS
+   ========================================================= */
+@media (max-width: 960px) {
+  .stats-bar {
+    gap: 6px;
+    font-size: 10.5px;
+  }
+
+  .btn-pill {
+    padding: 0.2vh 8px;
+    font-size: 10px;
+  }
+
+  .level-goal-badge {
+    display: none;
+  }
+
+  .zone-bottom {
+    flex-direction: column;
+    gap: 0.5vh;
+    padding: 0.5vh 1vw;
+  }
+
+  .hands-panel {
+    order: -1;
+    width: 100%;
+    height: 11.5vh;
+    flex-direction: row;
+    align-items: center;
+    gap: 1.5vw;
+    padding: 0.35vh 1vw;
+  }
+
+  .hands-svg {
+    flex: 0 0 auto;
+    width: auto;
+    height: 100%;
+    max-width: 38%;
+  }
+
+  .hands-legend {
+    flex: 1;
+    border-top: none;
+    border-left: 1px solid #e2e8f0;
+    padding-top: 0;
+    padding-left: 1vw;
+    gap: 0.8vw;
+  }
+
+  .legend-col-title {
+    display: none;
+  }
+
+  .hands-legend-item {
+    font-size: clamp(8px, 1.1vh, 10px);
+    padding: 0 3px;
+  }
+
+  .keyboard {
+    flex: 1;
+    width: 100%;
+    height: auto;
+  }
+}
