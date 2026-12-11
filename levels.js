@@ -1,5 +1,5 @@
 /**
- * Dactylo Galop - Lot 3
+ * Dactylo Galop - Lot 4
  * Catalogue structuré des niveaux progressifs (Niveaux 0 à 12)
  * adaptés au clavier AZERTY Belge (Belgian Period).
  */
@@ -157,7 +157,7 @@
       phrases: [
         "La cavalière franchit la haie fleurie avec élégance !",
         "Où galope le cheval alezan ? Vers la petite rivière bleue !",
-        "Bravo : ton galop est fluide, rapide et précis."
+        "Bravo : tu galopes à toute allure, sans aucune erreur."
       ],
       tip: "Respire calmement, garde un rythme régulier et laisse le cheval sauter les obstacles grâce à ta précision !",
       goal: { minAccuracy: 94, minWpm: 22, label: "Précision ≥ 94% • Vitesse ≥ 22 MPM" }
