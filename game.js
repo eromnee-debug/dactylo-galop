@@ -1,8 +1,8 @@
 /**
- * Dactylo Galop - Lot 3
- * Orchestration pédagogique (levels.js), accueil / sélecteur de niveaux,
- * Sas d'installation (Niveau 0), option Aide visuelle (mode boîte),
- * récapitulatif de fin de niveau et liaison avec canvas.js.
+ * Dactylo Galop - Lot 4
+ * Moteur complet : combos & multiplicateurs, calcul d'étoiles (1 à 3),
+ * synthèse audio (audio.js), sauvegarde sécurisée dans localStorage,
+ * niveaux progressifs (levels.js) et scène équestre (canvas.js).
  */
 (() => {
   "use strict";
@@ -11,7 +11,7 @@
   // 1. CONFIGURATION & ÉTAT GLOBAL
   // =========================================================
   const strictMode = true; // true = attend la bonne touche en cas d'erreur
-  const STORAGE_KEY = "dactylo_galop_progress_v1";
+  const STORAGE_KEY = "dactylo_galop_save_v2";
   const HOME_ROW_CODES = ["KeyA", "KeyS", "KeyD", "KeyF", "KeyJ", "KeyK", "KeyL", "Semicolon"];
 
   const LEVELS = Array.isArray(window.DactyloLevels) ? window.DactyloLevels : [];
@@ -19,6 +19,7 @@
   const state = {
     activeView: "welcome", // "welcome" | "playing" | "summary"
     visualAidEnabled: true,
+    muted: false,
 
     currentLevelIndex: 0,
     phraseIndex: 0,
@@ -27,6 +28,7 @@
 
     score: 0,
     streak: 0,
+    maxStreak: 0,
     correctKeystrokes: 0,
     totalKeystrokes: 0,
     startTime: null,
@@ -34,7 +36,8 @@
     wrongPassedIndices: new Set(),
     wpmTimerId: null,
 
-    completedLevels: new Set(),
+    // Progression sauvegardée par niveau : { [id]: { completed, stars, bestScore, bestWpm, bestAccuracy } }
+    levelStats: {},
     recommendedLevelId: 0
   };
 
@@ -48,6 +51,8 @@
 
   const statLevelEl = document.getElementById("stat-level");
   const statScoreEl = document.getElementById("stat-score");
+  const statComboBox = document.getElementById("statComboBox");
+  const statComboEl = document.getElementById("stat-combo");
   const statAccuracyEl = document.getElementById("stat-accuracy");
   const statWpmEl = document.getElementById("stat-wpm");
 
@@ -56,11 +61,13 @@
   const levelGoalDisplay = document.getElementById("levelGoalDisplay");
   const pedagogicalTipEl = document.getElementById("pedagogicalTip");
 
+  const toggleAudioBtn = document.getElementById("toggleAudioBtn");
   const toggleVisualAidBtn = document.getElementById("toggleVisualAidBtn");
   const openLevelsBtn = document.getElementById("openLevelsBtn");
 
   // Modale Accueil / Sélecteur de niveaux
   const welcomeOverlay = document.getElementById("welcomeOverlay");
+  const totalStarsBadge = document.getElementById("totalStarsBadge");
   const closeWelcomeBtn = document.getElementById("closeWelcomeBtn");
   const startRecommendedBtn = document.getElementById("startRecommendedBtn");
   const launchSasBtn = document.getElementById("launchSasBtn");
@@ -69,17 +76,18 @@
   // Modale Récapitulatif de fin de niveau
   const summaryOverlay = document.getElementById("summaryOverlay");
   const summaryStatusBadge = document.getElementById("summaryStatusBadge");
+  const summaryStarsEl = document.getElementById("summaryStars");
   const summaryTitle = document.getElementById("summaryTitle");
   const summarySubtitle = document.getElementById("summarySubtitle");
   const sumScoreEl = document.getElementById("sumScore");
   const sumAccuracyEl = document.getElementById("sumAccuracy");
   const sumWpmEl = document.getElementById("sumWpm");
+  const sumBestLineEl = document.getElementById("sumBestLine");
   const sumTipTextEl = document.getElementById("sumTipText");
   const retryLevelBtn = document.getElementById("retryLevelBtn");
   const summaryLevelsBtn = document.getElementById("summaryLevelsBtn");
   const nextLevelBtn = document.getElementById("nextLevelBtn");
 
-  // Indexation rapide des touches virtuelles par event.code
   const keyElementsByCode = new Map();
   virtualKeyboard.querySelectorAll(".key[data-code]").forEach((keyEl) => {
     keyElementsByCode.set(keyEl.dataset.code, keyEl);
@@ -214,21 +222,30 @@
   }
 
   // =========================================================
-  // 4. PERSISTANCE LOCALE & PROGRESSION
+  // 4. SAUVEGARDE SÉCURISÉE (localStorage + try/catch)
   // =========================================================
   function loadProgress() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const data = JSON.parse(raw);
-      if (Array.isArray(data.completed)) {
-        state.completedLevels = new Set(data.completed);
+
+      if (data && typeof data.levelStats === "object" && data.levelStats !== null) {
+        state.levelStats = data.levelStats;
       }
       if (typeof data.recommended === "number") {
         state.recommendedLevelId = Math.min(LEVELS.length - 1, Math.max(0, data.recommended));
       }
+      if (data && data.preferences) {
+        if (typeof data.preferences.visualAidEnabled === "boolean") {
+          state.visualAidEnabled = data.preferences.visualAidEnabled;
+        }
+        if (typeof data.preferences.muted === "boolean") {
+          state.muted = data.preferences.muted;
+        }
+      }
     } catch (_) {
-      // Ignore les erreurs localStorage en mode navigation privée
+      // Stockage bloqué ou mode privé : fonctionne normalement sans persistance
     }
   }
 
@@ -237,17 +254,59 @@
       window.localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
-          completed: Array.from(state.completedLevels),
-          recommended: state.recommendedLevelId
+          levelStats: state.levelStats,
+          recommended: state.recommendedLevelId,
+          preferences: {
+            visualAidEnabled: state.visualAidEnabled,
+            muted: state.muted
+          }
         })
       );
     } catch (_) {
-      // Ignore
+      // Ignore proprement si le stockage est désactivé
     }
   }
 
   // =========================================================
-  // 5. GESTION DES NIVEAUX & VUES (ACCUEIL / JEU / BILAN)
+  // 5. GAMIFICATION : COMBO, MULTIPLICATEUR & ÉTOILES
+  // =========================================================
+  function getScoreMultiplier(streak) {
+    if (streak >= 30) return 4;
+    if (streak >= 15) return 3;
+    if (streak >= 5) return 2;
+    return 1;
+  }
+
+  function calculateStars(level, accuracy, wpm) {
+    if (level.isSetupStep) return 3;
+
+    const accOk = accuracy >= level.goal.minAccuracy;
+    const wpmOk = wpm >= level.goal.minWpm;
+
+    if (accOk && wpmOk) return 3;
+    if (accOk || (accuracy >= level.goal.minAccuracy - 5 && wpm >= Math.max(0, level.goal.minWpm - 3))) {
+      return 2;
+    }
+    return 1;
+  }
+
+  function renderStarsHTML(starsCount) {
+    let html = "";
+    for (let i = 1; i <= 3; i++) {
+      html += i <= starsCount ? "<span>★</span>" : '<span class="star-empty">☆</span>';
+    }
+    return html;
+  }
+
+  function getTotalEarnedStars() {
+    return LEVELS.reduce((sum, lvl) => {
+      const stats = state.levelStats[lvl.id];
+      return sum + (stats && stats.stars ? stats.stars : 0);
+    }, 0);
+  }
+
+  // =========================================================
+  // 6. GESTION DES NIVEAUX & VUES (ACCUEIL / JEU / BILAN)
   // =========================================================
   function getCurrentLevel() {
     return LEVELS[state.currentLevelIndex] || LEVELS[0];
@@ -269,6 +328,7 @@
     state.cursorIndex = 0;
     state.score = 0;
     state.streak = 0;
+    state.maxStreak = 0;
     state.correctKeystrokes = 0;
     state.totalKeystrokes = 0;
     state.startTime = null;
@@ -300,6 +360,9 @@
     summaryOverlay.classList.add("hidden");
     welcomeOverlay.classList.remove("hidden");
 
+    const maxPossibleStars = LEVELS.length * 3;
+    totalStarsBadge.textContent = `⭐ ${getTotalEarnedStars()} / ${maxPossibleStars} étoiles`;
+
     const recLevel = LEVELS.find((l) => l.id === state.recommendedLevelId) || LEVELS[0];
     startRecommendedBtn.textContent = `▶ Démarrer : Niveau ${recLevel.id} (${recLevel.title})`;
     renderLevelsGrid();
@@ -312,19 +375,33 @@
       btn.type = "button";
       btn.className = "level-card";
 
-      const isCompleted = state.completedLevels.has(lvl.id);
+      const saved = state.levelStats[lvl.id];
+      const isCompleted = Boolean(saved && saved.completed);
+      const stars = saved && saved.stars ? saved.stars : 0;
       const isRecommended = lvl.id === state.recommendedLevelId;
+
       if (isCompleted) btn.classList.add("is-completed");
       if (isRecommended) btn.classList.add("is-recommended");
 
-      const statusIcon = isCompleted ? "✓ " : isRecommended ? "★ " : "";
+      const statusBadge = isCompleted ? "✓ Réussi" : isRecommended ? "★ Conseillé" : `Niveau ${lvl.id}`;
+      const recordsHTML = isCompleted
+        ? `<div class="level-card-records">
+             <span>Niv. ${lvl.id} • ${lvl.category}</span>
+             <span>${saved.bestWpm || 0} MPM • ${saved.bestScore || 0} pts</span>
+           </div>`
+        : `<div class="level-card-records">
+             <span>${lvl.category}</span>
+             <span>${lvl.goal.minWpm > 0 ? `${lvl.goal.minWpm} MPM` : "Posture"}</span>
+           </div>`;
+
       btn.innerHTML = `
         <div class="level-card-top">
-          <span class="level-num">${statusIcon}Niveau ${lvl.id}</span>
-          <span class="level-cat">${lvl.category}</span>
+          <span class="level-num">${statusBadge}</span>
+          <span class="level-stars-inline" aria-label="${stars} sur 3 étoiles">${renderStarsHTML(stars)}</span>
         </div>
-        <div class="level-card-title">${lvl.title}</div>
+        <div class="level-card-title">Niv. ${lvl.id} — ${lvl.title}</div>
         <div class="level-card-preview">${lvl.instruction}</div>
+        ${recordsHTML}
       `;
 
       btn.addEventListener("click", () => startLevel(lvl.id));
@@ -343,27 +420,58 @@
     const level = getCurrentLevel();
     const accuracy = computeAccuracy();
     const wpm = computeCurrentWpm();
-    const goalMet = accuracy >= level.goal.minAccuracy && wpm >= level.goal.minWpm;
+    const stars = calculateStars(level, accuracy, wpm);
+    const goalMet = stars === 3;
 
-    state.completedLevels.add(level.id);
+    // Mise à jour des records sauvegardés
+    const prev = state.levelStats[level.id] || {
+      completed: false,
+      stars: 0,
+      bestScore: 0,
+      bestWpm: 0,
+      bestAccuracy: 0
+    };
+
+    const isNewRecord = state.score > prev.bestScore || wpm > prev.bestWpm;
+    state.levelStats[level.id] = {
+      completed: true,
+      stars: Math.max(prev.stars, stars),
+      bestScore: Math.max(prev.bestScore, state.score),
+      bestWpm: Math.max(prev.bestWpm, wpm),
+      bestAccuracy: Math.max(prev.bestAccuracy, accuracy)
+    };
+
     if (level.id + 1 < LEVELS.length) {
       state.recommendedLevelId = Math.max(state.recommendedLevelId, level.id + 1);
     }
     saveProgress();
 
+    if (window.DactyloAudio) {
+      window.DactyloAudio.playLevelComplete(stars);
+    }
+
+    summaryStarsEl.innerHTML = renderStarsHTML(stars);
     summaryStatusBadge.textContent = goalMet
-      ? "🏆 Objectif atteint !"
-      : "👍 Exercice terminé !";
+      ? "🏆 Objectif atteint — 3 étoiles !"
+      : stars === 2
+        ? "✨ Très bien — 2 étoiles !"
+        : "👍 Exercice terminé — 1 étoile";
     summaryStatusBadge.classList.toggle("goal-missed", !goalMet);
 
     summaryTitle.textContent = `Niveau ${level.id} terminé — ${level.title}`;
     summarySubtitle.textContent = goalMet
-      ? "Ton cheval galope avec assurance, tu peux passer à la suite !"
-      : `Objectif conseillé : ${level.goal.label}. Tu peux recommencer ou continuer.`;
+      ? "Ton cheval galope avec assurance, tu peux passer à l'étape suivante !"
+      : `Objectif 3 étoiles : ${level.goal.label}. Recommence ou continue !`;
 
     sumScoreEl.textContent = String(state.score);
     sumAccuracyEl.textContent = `${accuracy}%`;
     sumWpmEl.textContent = `${wpm} MPM`;
+
+    const saved = state.levelStats[level.id];
+    sumBestLineEl.textContent =
+      (isNewRecord ? "🌟 Nouveau record ! " : "") +
+      `Meilleur score : ${saved.bestScore} pts • Meilleure vitesse : ${saved.bestWpm} MPM • Combo max : ${state.maxStreak}`;
+
     sumTipTextEl.textContent = level.tip;
 
     const hasNext = state.currentLevelIndex + 1 < LEVELS.length;
@@ -373,7 +481,7 @@
   }
 
   // =========================================================
-  // 6. RENDU DE LA PHRASE, STATS & AIDE VISUELLE (MODE BOÎTE)
+  // 7. RENDU DE LA PHRASE, STATS & PRÉFÉRENCES (AIDE / SON)
   // =========================================================
   function computeAccuracy() {
     if (state.totalKeystrokes === 0) return 100;
@@ -428,27 +536,44 @@
   }
 
   function updateStatsUI() {
+    const multiplier = getScoreMultiplier(state.streak);
     statScoreEl.textContent = String(state.score);
+    statComboEl.textContent = `${state.streak} (×${multiplier})`;
+    statComboBox.classList.toggle("combo-hot", multiplier >= 2);
     statAccuracyEl.textContent = `${computeAccuracy()}%`;
     statWpmEl.textContent = `${computeCurrentWpm()} MPM`;
   }
 
-  function toggleVisualAid() {
-    state.visualAidEnabled = !state.visualAidEnabled;
+  function applyVisualAidUI() {
     document.body.classList.toggle("visual-aid-hidden", !state.visualAidEnabled);
     toggleVisualAidBtn.setAttribute("aria-pressed", String(state.visualAidEnabled));
 
     if (state.visualAidEnabled) {
-      toggleVisualAidBtn.textContent = "👁️ Aide visuelle : Activée";
+      toggleVisualAidBtn.textContent = "👁️ Aide : Activée";
       toggleVisualAidBtn.className = "btn-pill btn-aid-on";
     } else {
-      toggleVisualAidBtn.textContent = "🙈 Aide visuelle : Masquée (mode boîte)";
+      toggleVisualAidBtn.textContent = "🙈 Mode boîte";
       toggleVisualAidBtn.className = "btn-pill btn-aid-off";
     }
   }
 
+  function applyAudioUI() {
+    if (window.DactyloAudio) {
+      window.DactyloAudio.setMuted(state.muted);
+    }
+    toggleAudioBtn.setAttribute("aria-pressed", String(!state.muted));
+
+    if (state.muted) {
+      toggleAudioBtn.textContent = "🔇 Muet";
+      toggleAudioBtn.className = "btn-pill btn-sound-off";
+    } else {
+      toggleAudioBtn.textContent = "🔊 Son";
+      toggleAudioBtn.className = "btn-pill btn-sound-on";
+    }
+  }
+
   // =========================================================
-  // 7. GUIDAGE CLAVIER VIRTUEL & SCHÉMA DES DEUX MAINS
+  // 8. GUIDAGE CLAVIER VIRTUEL & SCHÉMA DES DEUX MAINS
   // =========================================================
   function clearNextKeyHighlights() {
     virtualKeyboard.querySelectorAll(".key.next-key, .key.home-row-guide").forEach((el) => {
@@ -524,7 +649,7 @@
   }
 
   // =========================================================
-  // 8. GESTION DES ENTRÉES CLAVIER (KEYDOWN / KEYUP)
+  // 9. GESTION DES ENTRÉES CLAVIER (KEYDOWN / KEYUP)
   // =========================================================
   const IGNORED_TYPING_CODES = new Set([
     "ShiftLeft", "ShiftRight",
@@ -539,7 +664,6 @@
   function handleKeyDown(e) {
     const code = normalizeEventCode(e.code);
 
-    // Empêche les comportements par défaut sur Espace, Tab et ' (Firefox) durant la frappe
     if (
       state.activeView === "playing" &&
       (code === "Space" ||
@@ -578,14 +702,25 @@
   function processCharacterInput(typedChar, eventCode) {
     const level = getCurrentLevel();
 
-    // Cas spécial Niveau 0 (Sas d'installation) : Espace lance la séance sur le Niveau 1
+    // Cas spécial Niveau 0 : validation du Sas avec Espace
     if (level.isSetupStep) {
       if (eventCode === "Space" || typedChar === " ") {
-        state.completedLevels.add(0);
+        const prev = state.levelStats[0] || { bestScore: 0, bestWpm: 0, bestAccuracy: 100 };
+        state.levelStats[0] = {
+          completed: true,
+          stars: 3,
+          bestScore: prev.bestScore,
+          bestWpm: prev.bestWpm,
+          bestAccuracy: 100
+        };
         state.recommendedLevelId = Math.max(state.recommendedLevelId, 1);
         saveProgress();
+
+        if (window.DactyloAudio) {
+          window.DactyloAudio.playObstacleJump();
+        }
         if (window.EquestrianScene) {
-          window.EquestrianScene.onCorrectKey({ streak: 4, wpm: 20, isSpace: true });
+          window.EquestrianScene.onCorrectKey({ streak: 4, multiplier: 1, wpm: 20, isSpace: true });
         }
         startLevel(1);
       }
@@ -611,13 +746,22 @@
     if (isCorrect) {
       state.correctKeystrokes += 1;
       state.streak += 1;
-      state.score += 10;
+      state.maxStreak = Math.max(state.maxStreak, state.streak);
+
+      const multiplier = getScoreMultiplier(state.streak);
+      state.score += 10 * multiplier;
       state.cursorIndex += 1;
+
       renderPhrase();
+
+      if (window.DactyloAudio) {
+        window.DactyloAudio.playKeyClick(state.streak);
+      }
 
       if (window.EquestrianScene) {
         window.EquestrianScene.onCorrectKey({
           streak: state.streak,
+          multiplier,
           wpm: computeCurrentWpm(),
           isSpace: typedChar === " "
         });
@@ -626,6 +770,9 @@
       state.streak = 0;
       state.score = Math.max(0, state.score - 2);
 
+      if (window.DactyloAudio) {
+        window.DactyloAudio.playMistake();
+      }
       if (window.EquestrianScene) {
         window.EquestrianScene.onMistake();
       }
@@ -642,7 +789,6 @@
 
     updateStatsUI();
 
-    // Fin de la série courante
     if (state.cursorIndex >= state.currentText.length) {
       clearNextKeyHighlights();
 
@@ -663,16 +809,22 @@
   }
 
   // =========================================================
-  // 9. INITIALISATION & ÉCOUTEURS D'INTERFACE
+  // 10. INITIALISATION & ÉCOUTEURS D'INTERFACE
   // =========================================================
   function init() {
     loadProgress();
+    applyVisualAidUI();
+    applyAudioUI();
 
     if (window.EquestrianScene) {
       window.EquestrianScene.init(canvas);
+      window.EquestrianScene.setOnJumpCallback(() => {
+        if (window.DactyloAudio) {
+          window.DactyloAudio.playObstacleJump();
+        }
+      });
     }
 
-    // Prépare l'affichage du niveau conseillé en arrière-plan
     const initialLevelIdx = LEVELS.findIndex((l) => l.id === state.recommendedLevelId);
     state.currentLevelIndex = initialLevelIdx !== -1 ? initialLevelIdx : 0;
     const initLvl = getCurrentLevel();
@@ -681,17 +833,27 @@
     renderPhrase();
     updateStatsUI();
 
-    // Affiche l'écran d'accueil au démarrage
     showWelcomeScreen();
 
-    // Écouteurs clavier
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
     window.addEventListener("blur", releaseAllPressedKeys);
 
-    // Écouteurs boutons
+    toggleAudioBtn.addEventListener("click", () => {
+      if (window.DactyloAudio) {
+        state.muted = window.DactyloAudio.toggleMute();
+      } else {
+        state.muted = !state.muted;
+      }
+      applyAudioUI();
+      saveProgress();
+      toggleAudioBtn.blur();
+    });
+
     toggleVisualAidBtn.addEventListener("click", () => {
-      toggleVisualAid();
+      state.visualAidEnabled = !state.visualAidEnabled;
+      applyVisualAidUI();
+      saveProgress();
       toggleVisualAidBtn.blur();
     });
 
